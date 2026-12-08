@@ -1,0 +1,164 @@
+
+#pragma kernel CSMain
+
+Texture2D<float4> _Tex0;
+Texture2D<float4> _Tex1;
+Texture2D<float4> _Tex2;
+Texture2D<float4> _Tex3;
+Texture2D<float4> _Tex4;
+Texture2D<float4> _Tex5;
+
+RWTexture2D<float4> _Result;
+
+SamplerState sampler_LinearClamp;
+
+// Each Vector4 is aligned to 16 bytes.
+float4 _CameraRight[6];
+float4 _CameraUp[6];
+float4 _CameraForward[6];
+
+// x = tan(horizontal FOV / 2)
+// y = tan(vertical FOV / 2)
+float4 _CameraParams[6];
+
+// Panorama reference directions
+float4 _ViewRight;
+float4 _ViewUp;
+float4 _ViewForward;
+
+int _Width;
+int _Height;
+
+float _HorizontalFOV;
+float _VerticalFOV;
+float _VerticalOffset;
+
+// Convert a world direction into camera UV.
+float2 CameraUV(float3 worldDir, int i)
+{
+    float3 right = _CameraRight[i].xyz;
+    float3 up = _CameraUp[i].xyz;
+    float3 forward = _CameraForward[i].xyz;
+
+    float x = dot(worldDir, right);
+    float y = dot(worldDir, up);
+    float z = dot(worldDir, forward);
+
+    // Behind the camera
+    if (z <= 0.0001)
+        return float2(-1, -1);
+
+    float tanX = _CameraParams[i].x;
+    float tanY = _CameraParams[i].y;
+
+    float2 uv = float2(
+        0.5 + 0.5 * x / (z * tanX),
+        0.5 + 0.5 * y / (z * tanY)
+    );
+
+    return uv;
+}
+
+float4 SampleCamera(int i, float2 uv)
+{
+    if (i == 0)
+        return _Tex0.SampleLevel(
+            sampler_LinearClamp, uv, 0);
+
+    if (i == 1)
+        return _Tex1.SampleLevel(
+            sampler_LinearClamp, uv, 0);
+
+    if (i == 2)
+        return _Tex2.SampleLevel(
+            sampler_LinearClamp, uv, 0);
+
+    if (i == 3)
+        return _Tex3.SampleLevel(
+            sampler_LinearClamp, uv, 0);
+
+    if (i == 4)
+        return _Tex4.SampleLevel(
+            sampler_LinearClamp, uv, 0);
+
+    return _Tex5.SampleLevel(
+        sampler_LinearClamp, uv, 0);
+}
+
+[numthreads(8, 8, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)_Width ||
+        id.y >= (uint)_Height)
+        return;
+
+    float2 uv =
+        (float2(id.xy) + 0.5) /
+        float2(_Width, _Height);
+
+    float yaw = radians(
+        (uv.x - 0.5) * _HorizontalFOV
+    );
+
+    float pitch = radians(
+        (uv.y - 0.5) * _VerticalFOV
+        + _VerticalOffset
+    );
+
+    // Panorama direction in reference space
+    float3 direction =
+        _ViewRight.xyz *
+            sin(yaw) * cos(pitch)
+        + _ViewUp.xyz *
+            sin(pitch)
+        + _ViewForward.xyz *
+            cos(yaw) * cos(pitch);
+
+    direction = normalize(direction);
+
+    float3 totalColor = float3(0, 0, 0);
+    float totalWeight = 0;
+
+    [unroll]
+    for (int i = 0; i < 6; i++)
+    {
+        float2 cameraUV = CameraUV(direction, i);
+
+        if (any(cameraUV < 0.0) ||
+            any(cameraUV > 1.0))
+            continue;
+
+        // Smoothly blend overlapping views.
+        float2 edge = min(
+            cameraUV,
+            1.0 - cameraUV
+        );
+
+        float minEdge = min(edge.x, edge.y);
+
+        float weight = smoothstep(
+            0.0,
+            0.18,
+            minEdge
+        );
+
+        weight = max(weight, 0.0001);
+
+        float3 color =
+            SampleCamera(i, cameraUV).rgb;
+
+        totalColor += color * weight;
+        totalWeight += weight;
+    }
+
+    // Magenta = no camera covers this direction.
+    float3 resultColor = float3(1, 0, 1);
+
+    if (totalWeight > 0)
+    {
+        resultColor =
+            totalColor / totalWeight;
+    }
+
+    _Result[id.xy] = float4(resultColor, 1);
+}

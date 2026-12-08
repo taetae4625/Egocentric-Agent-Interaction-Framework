@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: ef431c90d61e12d4c814639eecb6f081
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 100
+  icon: {fileID: 2800000, guid: 92a804830249eda44850bcd805067db0, type: 3}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 137246
+  packageName: Eyes Animator
+  packageVersion: 2.0.5.1
+  assetPath: Assets/FImpossible Creations/Plugins - Animating/Eyes Animator/FEyesAnimator.cs
+  uploadId: 1039482

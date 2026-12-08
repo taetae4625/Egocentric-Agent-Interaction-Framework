@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 4910ad05438f5534ca1cb5644f0ab99b
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 176432
+  packageName: Nightclub / Cocktail Bar
+  packageVersion: 2.0
+  assetPath: Assets/NightClub/Resources/Building/Ceiling/Ceiling_3x3_concrete.mat
+  uploadId: 771329

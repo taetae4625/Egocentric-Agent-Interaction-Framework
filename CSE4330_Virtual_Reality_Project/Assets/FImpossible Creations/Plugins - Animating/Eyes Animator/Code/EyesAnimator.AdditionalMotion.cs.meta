@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 69ce36e98760efb4c9074bdf44e0292a
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 137246
+  packageName: Eyes Animator
+  packageVersion: 2.0.5.1
+  assetPath: Assets/FImpossible Creations/Plugins - Animating/Eyes Animator/Code/EyesAnimator.AdditionalMotion.cs
+  uploadId: 1039482

@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 1a74ba20aaf4012458f92a5528d49175
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 176432
+  packageName: Nightclub / Cocktail Bar
+  packageVersion: 2.0
+  assetPath: Assets/NightClub/Resources/Building/Stage/Stage_lights.mat
+  uploadId: 771329

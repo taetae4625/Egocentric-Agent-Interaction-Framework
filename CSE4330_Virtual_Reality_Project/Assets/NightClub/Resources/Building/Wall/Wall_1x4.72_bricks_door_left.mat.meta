@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: b3b3cf1e933aa5b4093f6c897dd77be3
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 176432
+  packageName: Nightclub / Cocktail Bar
+  packageVersion: 2.0
+  assetPath: Assets/NightClub/Resources/Building/Wall/Wall_1x4.72_bricks_door_left.mat
+  uploadId: 771329

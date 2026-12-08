@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 687a3aa4600d45040b4cb9df587353af
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 176432
+  packageName: Nightclub / Cocktail Bar
+  packageVersion: 2.0
+  assetPath: Assets/NightClub/Resources/Lights/Lamp_above_round_table/LampTableOutside.mat
+  uploadId: 771329

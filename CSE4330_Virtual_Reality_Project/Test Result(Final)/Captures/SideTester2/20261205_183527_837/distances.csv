@@ -1,0 +1,12 @@
+case_index,angle_deg,distance_m,image_file
+1,-100.000,1.517,"Captures\SideTester2\20261205_183527_837\Images\case_01_angle_-100.00.png"
+2,-80.000,1.450,"Captures\SideTester2\20261205_183527_837\Images\case_02_angle_-080.00.png"
+3,-60.000,1.389,"Captures\SideTester2\20261205_183527_837\Images\case_03_angle_-060.00.png"
+4,-40.000,1.339,"Captures\SideTester2\20261205_183527_837\Images\case_04_angle_-040.00.png"
+5,-20.000,1.308,"Captures\SideTester2\20261205_183527_837\Images\case_05_angle_-020.00.png"
+6,0.000,1.298,"Captures\SideTester2\20261205_183527_837\Images\case_06_angle_000.00.png"
+7,20.000,1.311,"Captures\SideTester2\20261205_183527_837\Images\case_07_angle_+020.00.png"
+8,40.000,1.347,"Captures\SideTester2\20261205_183527_837\Images\case_08_angle_+040.00.png"
+9,60.000,1.396,"Captures\SideTester2\20261205_183527_837\Images\case_09_angle_+060.00.png"
+10,80.000,1.458,"Captures\SideTester2\20261205_183527_837\Images\case_10_angle_+080.00.png"
+11,100.000,1.526,"Captures\SideTester2\20261205_183527_837\Images\case_11_angle_+100.00.png"

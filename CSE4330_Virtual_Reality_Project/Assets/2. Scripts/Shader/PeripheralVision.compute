@@ -1,0 +1,281 @@
+
+#pragma kernel BlurHorizontal
+#pragma kernel BlurVertical
+
+Texture2D<float4> _Source;
+Texture2D<float4> _Intermediate;
+
+RWTexture2D<float4> _Temp;
+RWTexture2D<float4> _Result;
+
+int _Width;
+int _Height;
+
+// Input image angular range
+float _HorizontalFovDeg;
+float _TopDeg;
+float _BottomDeg;
+
+// Guenter MAR model
+float _BlurStartDeg;
+float _BlurTransitionDeg;
+float _MARSlope;
+float _FovealMAR;
+
+// Pixels per degree
+float _PPDX;
+float _PPDY;
+
+static const float PI = 3.14159265358979323846;
+
+// --------------------------------------------------
+// 1. Pixel coordinates -> viewing angles
+// --------------------------------------------------
+
+float2 AngularOffsetDegrees(uint2 pixel)
+{
+    float2 uv = (float2(pixel) + 0.5)
+                / float2(_Width, _Height);
+
+    float xDeg = (uv.x - 0.5) * _HorizontalFovDeg;
+
+    // Bottom -75 deg, Top +60 deg
+    float yDeg = lerp(_BottomDeg, _TopDeg, uv.y);
+
+    return float2(xDeg, yDeg);
+}
+
+// --------------------------------------------------
+// 2. Asymmetric elliptical visual field
+// --------------------------------------------------
+
+bool IsInsideEllipse(uint2 pixel)
+{
+    float2 angle = AngularOffsetDegrees(pixel);
+
+    float x = angle.x;
+    float y = angle.y;
+
+    float radiusX = max(_HorizontalFovDeg * 0.5, 0.001);
+
+    float radiusY = (y >= 0.0)
+        ? max(_TopDeg, 0.001)
+        : max(-_BottomDeg, 0.001);
+
+    float ellipseValue =
+        (x * x) / (radiusX * radiusX) +
+        (y * y) / (radiusY * radiusY);
+
+    return ellipseValue <= 1.0;
+}
+
+// --------------------------------------------------
+// 3. Angular eccentricity
+// --------------------------------------------------
+
+float EccentricityDegrees(uint2 pixel)
+{
+    float2 angle = AngularOffsetDegrees(pixel);
+
+    float longitude = radians(angle.x);
+    float latitude = radians(angle.y);
+
+    float dotForward = cos(latitude) * cos(longitude);
+
+    return degrees(
+        acos(clamp(dotForward, -1.0, 1.0))
+    );
+}
+
+// --------------------------------------------------
+// 4. Guenter MAR -> Target spatial frequency
+// --------------------------------------------------
+
+float GetTargetCPD(float eccentricity, float ppd)
+{
+    // Maximum spatial frequency of input image
+    float maxCPD = ppd * 0.5;
+
+    // Guenter MAR model
+    // omega(e) = m * e + omega0
+    float mar = _MARSlope * eccentricity + _FovealMAR;
+
+    // Convert MAR to cycles per degree
+    float humanCPD = 1.0 / max(mar, 0.000001);
+
+    return min(maxCPD, humanCPD);
+}
+
+// --------------------------------------------------
+// 5. Target CPD -> Gaussian sigma
+// --------------------------------------------------
+
+float GetSigma(float eccentricity, float ppd)
+{
+    // Keep the central region sharp
+    if (eccentricity <= _BlurStartDeg)
+        return 0.0;
+
+    float targetCPD = GetTargetCPD(eccentricity, ppd);
+
+    // Convert cycles/degree -> cycles/pixel
+    float frequency = targetCPD / max(ppd, 0.000001);
+
+    // Gaussian MTF = 0.5 at target frequency
+    // sigma = sqrt(ln(2)) / (sqrt(2) * PI * frequency)
+    float sigma = 0.18739 / max(frequency, 0.000001);
+
+    // Smooth transition at the blur start boundary
+    float transitionWidth = max(_BlurTransitionDeg, 0.0);
+
+    float transition = 1.0;
+
+    if (transitionWidth > 0.0001)
+    {
+        float t = saturate(
+            (eccentricity - _BlurStartDeg) /
+            transitionWidth
+        );
+
+        transition = t * t * (3.0 - 2.0 * t);
+    }
+
+    return sigma * transition;
+}
+
+// --------------------------------------------------
+// 6. Gaussian weight
+// --------------------------------------------------
+
+float GaussianWeight(int offset, float sigma)
+{
+    float x = (float)offset;
+
+    return exp(-0.5 * x * x / (sigma * sigma));
+}
+
+// --------------------------------------------------
+// 7. Horizontal Gaussian blur
+// --------------------------------------------------
+
+[numthreads(8, 8, 1)]
+void BlurHorizontal(uint3 tid : SV_DispatchThreadID)
+{
+    if (tid.x >= (uint)_Width ||
+        tid.y >= (uint)_Height)
+        return;
+
+    int2 p = int2(tid.xy);
+
+    // Outside visual field -> black
+    if (!IsInsideEllipse(tid.xy))
+    {
+        _Temp[p] = float4(0, 0, 0, 1);
+        return;
+    }
+
+    float eccentricity = EccentricityDegrees(tid.xy);
+
+    float sigma = GetSigma(eccentricity, _PPDX);
+
+    // No blur in central region
+    if (sigma <= 0.001)
+    {
+        float4 original = _Source.Load(int3(p, 0));
+        original.a = 1.0;
+
+        _Temp[p] = original;
+        return;
+    }
+
+    int radius = min((int)ceil(3.0 * sigma), 64);
+
+    float4 sumColor = float4(0, 0, 0, 0);
+    float sumWeight = 0.0;
+
+    [loop]
+    for (int i = -radius; i <= radius; i++)
+    {
+        int2 q = int2(
+            clamp(p.x + i, 0, _Width - 1),
+            p.y
+        );
+
+        // Do not sample outside the visual field
+        if (!IsInsideEllipse(uint2(q)))
+            continue;
+
+        float weight = GaussianWeight(i, sigma);
+
+        sumColor += _Source.Load(int3(q, 0)) * weight;
+        sumWeight += weight;
+    }
+
+    float4 color = sumColor / max(sumWeight, 1e-8);
+    color.a = 1.0;
+
+    _Temp[p] = color;
+}
+
+// --------------------------------------------------
+// 8. Vertical Gaussian blur
+// --------------------------------------------------
+
+[numthreads(8, 8, 1)]
+void BlurVertical(uint3 tid : SV_DispatchThreadID)
+{
+    if (tid.x >= (uint)_Width ||
+        tid.y >= (uint)_Height)
+        return;
+
+    int2 p = int2(tid.xy);
+
+    // Outside visual field -> black
+    if (!IsInsideEllipse(tid.xy))
+    {
+        _Result[p] = float4(0, 0, 0, 1);
+        return;
+    }
+
+    float eccentricity = EccentricityDegrees(tid.xy);
+
+    float sigma = GetSigma(eccentricity, _PPDY);
+
+    // No blur in central region
+    if (sigma <= 0.001)
+    {
+        float4 original = _Source.Load(int3(p, 0));
+        original.a = 1.0;
+
+        _Result[p] = original;
+        return;
+    }
+
+    int radius = min((int)ceil(3.0 * sigma), 64);
+
+    float4 sumColor = float4(0, 0, 0, 0);
+    float sumWeight = 0.0;
+
+    [loop]
+    for (int i = -radius; i <= radius; i++)
+    {
+        int2 q = int2(
+            p.x,
+            clamp(p.y + i, 0, _Height - 1)
+        );
+
+        // Do not sample outside the visual field
+        if (!IsInsideEllipse(uint2(q)))
+            continue;
+
+        float weight = GaussianWeight(i, sigma);
+
+        sumColor += _Intermediate.Load(int3(q, 0)) * weight;
+        sumWeight += weight;
+    }
+
+    float4 color = sumColor / max(sumWeight, 1e-8);
+    color.a = 1.0;
+
+    _Result[p] = color;
+}

@@ -1,0 +1,12 @@
+case_index,angle_deg,red_distance_m,blue_distance_m,image_file
+1,0.000,2.024,2.392,"Captures\DistanceTest2\20261204_013934_127\Images\case_01_angle_000.00.png"
+2,20.000,2.040,2.408,"Captures\DistanceTest2\20261204_013934_127\Images\case_02_angle_+020.00.png"
+3,40.000,2.044,2.412,"Captures\DistanceTest2\20261204_013934_127\Images\case_03_angle_+040.00.png"
+4,60.000,2.050,2.419,"Captures\DistanceTest2\20261204_013934_127\Images\case_04_angle_+060.00.png"
+5,80.000,2.058,2.429,"Captures\DistanceTest2\20261204_013934_127\Images\case_05_angle_+080.00.png"
+6,100.000,2.069,2.441,"Captures\DistanceTest2\20261204_013934_127\Images\case_06_angle_+100.00.png"
+7,120.000,2.081,2.454,"Captures\DistanceTest2\20261204_013934_127\Images\case_07_angle_+120.00.png"
+8,140.000,2.094,2.469,"Captures\DistanceTest2\20261204_013934_127\Images\case_08_angle_+140.00.png"
+9,160.000,2.108,2.485,"Captures\DistanceTest2\20261204_013934_127\Images\case_09_angle_+160.00.png"
+10,180.000,2.122,2.501,"Captures\DistanceTest2\20261204_013934_127\Images\case_10_angle_+180.00.png"
+11,200.000,2.137,2.517,"Captures\DistanceTest2\20261204_013934_127\Images\case_11_angle_+200.00.png"

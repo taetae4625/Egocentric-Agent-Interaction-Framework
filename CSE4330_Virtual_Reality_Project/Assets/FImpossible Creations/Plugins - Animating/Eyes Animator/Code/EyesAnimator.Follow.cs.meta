@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 12e9589731ceb434d8abf55de5b38652
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 137246
+  packageName: Eyes Animator
+  packageVersion: 2.0.5.1
+  assetPath: Assets/FImpossible Creations/Plugins - Animating/Eyes Animator/Code/EyesAnimator.Follow.cs
+  uploadId: 1039482

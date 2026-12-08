@@ -1,0 +1,112 @@
+#pragma kernel Downsample
+#pragma kernel Composite
+
+// Method B: display-limited acuity + stepwise multiresolution sampling.
+// Source is already a full-resolution panorama. This shader is postprocessing,
+// not native variable-resolution 3D scene rendering.
+
+Texture2D<float4> _DownInput;
+SamplerState sampler_DownInput;
+RWTexture2D<float4> _DownResult;
+int _DownWidth, _DownHeight;
+float _InputTexelX, _InputTexelY;
+
+Texture2D<float4> _Source;
+Texture2D<float4> _Level1;
+Texture2D<float4> _Level2;
+Texture2D<float4> _Level3;
+SamplerState sampler_Source;
+SamplerState sampler_Level1;
+SamplerState sampler_Level2;
+SamplerState sampler_Level3;
+RWTexture2D<float4> _Result;
+
+int _Width, _Height;
+float _HorizontalFovDeg, _TopDeg, _BottomDeg;
+float _Boundary1, _Boundary2, _Boundary3, _Transition;
+static const float PI = 3.14159265358979323846;
+
+[numthreads(8,8,1)]
+void Downsample(uint3 tid : SV_DispatchThreadID)
+{
+    if (tid.x >= (uint)_DownWidth || tid.y >= (uint)_DownHeight) return;
+    float2 uv = (float2(tid.xy) + 0.5) / float2(_DownWidth, _DownHeight);
+    float2 t = float2(_InputTexelX, _InputTexelY);
+
+    // Separable 3x3 binomial prefilter: [1 2 1] x [1 2 1] / 16.
+    float4 c = 0;
+    c += _DownInput.SampleLevel(sampler_DownInput, uv + float2(-t.x,-t.y), 0) * 1.0;
+    c += _DownInput.SampleLevel(sampler_DownInput, uv + float2(0,-t.y), 0) * 2.0;
+    c += _DownInput.SampleLevel(sampler_DownInput, uv + float2(t.x,-t.y), 0) * 1.0;
+    c += _DownInput.SampleLevel(sampler_DownInput, uv + float2(-t.x,0), 0) * 2.0;
+    c += _DownInput.SampleLevel(sampler_DownInput, uv, 0) * 4.0;
+    c += _DownInput.SampleLevel(sampler_DownInput, uv + float2(t.x,0), 0) * 2.0;
+    c += _DownInput.SampleLevel(sampler_DownInput, uv + float2(-t.x,t.y), 0) * 1.0;
+    c += _DownInput.SampleLevel(sampler_DownInput, uv + float2(0,t.y), 0) * 2.0;
+    c += _DownInput.SampleLevel(sampler_DownInput, uv + float2(t.x,t.y), 0) * 1.0;
+    _DownResult[int2(tid.xy)] = c / 16.0;
+}
+
+float2 GetAngles(float2 uv)
+{
+    return float2((uv.x - 0.5) * _HorizontalFovDeg, lerp(_BottomDeg, _TopDeg, uv.y));
+}
+
+bool InsideOriginalField(float2 angle)
+{
+    float radiusX = max(0.001, _HorizontalFovDeg * 0.5);
+    float radiusY = max(0.001, angle.y >= 0 ? _TopDeg : -_BottomDeg);
+    float ellipse = angle.x * angle.x / (radiusX * radiusX)
+                  + angle.y * angle.y / (radiusY * radiusY);
+    return ellipse <= 1.0;
+}
+
+float GetEccentricity(float2 angle)
+{
+    float lon = radians(angle.x);
+    float lat = radians(angle.y);
+    return degrees(acos(clamp(cos(lat) * cos(lon), -1.0, 1.0)));
+}
+
+float SwitchWeight(float e, float boundary)
+{
+    // A zero transition produces a hard step; otherwise blend AFTER boundary.
+    if (_Transition < 0.001) return e >= boundary ? 1.0 : 0.0;
+    return smoothstep(boundary, boundary + _Transition, e);
+}
+
+[numthreads(8,8,1)]
+void Composite(uint3 tid : SV_DispatchThreadID)
+{
+    if (tid.x >= (uint)_Width || tid.y >= (uint)_Height) return;
+    float2 uv = (float2(tid.xy) + 0.5) / float2(_Width, _Height);
+    float2 angle = GetAngles(uv);
+    if (!InsideOriginalField(angle))
+    {
+        _Result[int2(tid.xy)] = float4(0,0,0,1);
+        return;
+    }
+
+    float e = GetEccentricity(angle);
+    float4 result = _Source.SampleLevel(sampler_Source, uv, 0);
+    float w1 = SwitchWeight(e, _Boundary1);
+    if (w1 > 0)
+    {
+        float4 c1 = _Level1.SampleLevel(sampler_Level1, uv, 0);
+        result = lerp(result, c1, w1);
+        float w2 = SwitchWeight(e, _Boundary2);
+        if (w2 > 0)
+        {
+            float4 c2 = _Level2.SampleLevel(sampler_Level2, uv, 0);
+            result = lerp(result, c2, w2);
+            float w3 = SwitchWeight(e, _Boundary3);
+            if (w3 > 0)
+            {
+                float4 c3 = _Level3.SampleLevel(sampler_Level3, uv, 0);
+                result = lerp(result, c3, w3);
+            }
+        }
+    }
+    result.a = 1.0;
+    _Result[int2(tid.xy)] = result;
+}
